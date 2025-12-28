@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đặt Món - Phương Anh Restaurant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .menu-item {
+            transition: all 0.3s ease;
+        }
+        .menu-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .cart-badge {
+            animation: pulse 0.5s ease-in-out;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        .category-btn.active {
+            background: #059669;
+            color: white;
+        }
+        .loading {
+            display: none;
+        }
+        .loading.show {
+            display: flex;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-green-600 to-green-700 text-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-bold">🍽️ Phương Anh Restaurant</h1>
+                    <p class="text-green-100 text-sm">Thực đơn đặc sản cao cấp</p>
+                </div>
+                <button onclick="toggleCart()" class="relative bg-white text-green-600 px-4 py-2 rounded-lg hover:bg-green-50 transition">
+                    <i class="fas fa-shopping-cart text-xl"></i>
+                    <span id="cart-count" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs w-6 h-6 flex items-center justify-center rounded-full cart-badge">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-8">
+        <div class="grid lg:grid-cols-3 gap-8">
+            
+            <!-- Menu Section -->
+            <div class="lg:col-span-2">
+                
+                <!-- Search -->
+                <div class="mb-6">
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            id="search-input"
+                            placeholder="Tìm kiếm món ăn..." 
+                            class="w-full px-4 py-3 pl-12 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                            oninput="filterMenu()"
+                        >
+                        <i class="fas fa-search absolute left-4 top-4 text-gray-400"></i>
+                    </div>
+                </div>
+
+                <!-- Categories -->
+                <div class="mb-6 overflow-x-auto">
+                    <div id="categories" class="flex gap-2 pb-2">
+                        <!-- Categories will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Menu Items -->
+                <div id="menu-container" class="grid md:grid-cols-2 gap-4">
+                    <!-- Menu items will be loaded here -->
+                </div>
+
+                <!-- Loading State -->
+                <div class="text-center py-8">
+                    <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
+                    <p class="text-gray-600 mt-2">Đang tải thực đơn...</p>
+                </div>
+            </div>
+
+            <!-- Cart Section -->
+            <div class="lg:col-span-1">
+                <div id="cart-sidebar" class="bg-white rounded-lg shadow-lg p-6 sticky top-24">
+                    <h2 class="text-2xl font-bold mb-4 flex items-center">
+                        <i class="fas fa-shopping-bag text-green-600 mr-2"></i>
+                        Giỏ hàng
+                    </h2>
+                    
+                    <div id="cart-items" class="mb-4 max-h-96 overflow-y-auto">
+                        <div class="text-center text-gray-400 py-8">
+                            <i class="fas fa-shopping-cart text-5xl mb-2"></i>
+                            <p>Giỏ hàng trống</p>
+                        </div>
+                    </div>
+
+                    <div class="border-t pt-4">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-lg font-semibold">Tổng cộng:</span>
+                            <span id="total-price" class="text-2xl font-bold text-green-600">0đ</span>
+                        </div>
+                        
+                        <button 
+                            onclick="showCheckoutForm()" 
+                            id="checkout-btn"
+                            class="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition font-semibold disabled:bg-gray-300 disabled:cursor-not-allowed"
+                            disabled
+                        >
+                            <i class="fas fa-credit-card mr-2"></i>
+                            Đặt hàng
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="checkout-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">Thông tin đặt hàng</h2>
+                    <button onclick="closeCheckoutForm()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+
+                <form id="checkout-form" onsubmit="submitOrder(event)">
+                    
+                    <!-- Order Summary -->
+                    <div class="mb-6 bg-gray-50 p-4 rounded-lg">
+                        <h3 class="font-semibold mb-2">Đơn hàng của bạn:</h3>
+                        <div id="checkout-items" class="text-sm space-y-1 mb-2">
+                            <!-- Items will be listed here -->
+                        </div>
+                        <div class="border-t pt-2 mt-2">
+                            <div class="flex justify-between font-bold text-lg">
+                                <span>Tổng cộng:</span>
+                                <span id="checkout-total" class="text-green-600">0đ</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customer Info -->
+                    <div class="grid md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Họ và tên <span class="text-red-500">*</span></label>
+                            <input 
+                                type="text" 
+                                name="customerName"
+                                required
+                                class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500"
+                                placeholder="Nguyễn Văn A"
+                            >
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Số điện thoại <span class="text-red-500">*</span></label>
+                            <input 
+                                type="tel" 
+                                name="phone"
+                                required
+                                pattern="[0-9]{10,11}"
+                                class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500"
+                                placeholder="0912345678"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-2">Địa chỉ <span class="text-red-500">*</span></label>
+                        <textarea 
+                            name="address"
+                            required
+                            rows="2"
+                            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500"
+                            placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố"
+                        ></textarea>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Ngày nhận hàng <span class="text-red-500">*</span></label>
+                            <input 
+                                type="date" 
+                                name="deliveryDate"
+                                required
+                                class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500"
+                            >
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Giờ nhận hàng <span class="text-red-500">*</span></label>
+                            <input 
+                                type="time" 
+                                name="deliveryTime"
+                                required
+                                class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-2">Ghi chú (không bắt buộc)</label>
+                        <textarea 
+                            name="note"
+                            rows="3"
+                            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500"
+                            placeholder="Yêu cầu đặc biệt về món ăn, thời gian giao hàng..."
+                        ></textarea>
+                    </div>
+
+                    <!-- Payment Info -->
+                    <div class="mb-6 bg-blue-50 p-4 rounded-lg">
+                        <h3 class="font-semibold mb-2 flex items-center">
+                            <i class="fas fa-credit-card text-blue-600 mr-2"></i>
+                            Thông tin thanh toán
+                        </h3>
+                        <p class="text-sm text-gray-700 mb-3">Vui lòng chuyển khoản theo thông tin sau và gửi ảnh xác nhận:</p>
+                        <div id="qr-code-container" class="text-center">
+                            <div class="bg-white p-4 rounded inline-block">
+                                <p class="font-semibold mb-2">Quét mã QR để thanh toán</p>
+                                <img id="qr-code-image" src="" alt="QR Code" class="mx-auto" style="display:none;">
+                                <div class="mt-3 text-left text-sm">
+                                    <p><strong>Ngân hàng:</strong> <span id="bank-name">Vietcombank</span></p>
+                                    <p><strong>Số TK:</strong> <span id="bank-account">1234567890</span></p>
+                                    <p><strong>Chủ TK:</strong> <span id="account-holder">Phương Anh Restaurant</span></p>
+                                    <p><strong>Nội dung:</strong> <span id="transfer-content">Dat hang [SĐT]</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button 
+                        type="submit"
+                        class="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition font-semibold text-lg"
+                    >
+                        <i class="fas fa-check-circle mr-2"></i>
+                        Xác nhận đặt hàng
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Modal -->
+    <div id="loading-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 text-center">
+            <div class="inline-block animate-spin rounded-full h-16 w-16 border-b-2 border-green-600 mb-4"></div>
+            <p class="text-lg font-semibold">Đang xử lý đơn hàng...</p>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg p-8 max-w-md text-center">
+            <div class="text-green-600 mb-4">
+                <i class="fas fa-check-circle text-6xl"></i>
+            </div>
+            <h3 class="text-2xl font-bold mb-2">Đặt hàng thành công!</h3>
+            <p class="text-gray-600 mb-6">Cảm ơn bạn đã đặt hàng. Chúng tôi sẽ liên hệ với bạn sớm nhất.</p>
+            <button 
+                onclick="closeSuccessModal()"
+                class="bg-green-600 text-white px-8 py-3 rounded-lg hover:bg-green-700 transition"
+            >
+                Tiếp tục đặt món
+            </button>
+        </div>
+    </div>
+
+    <script src="menu-data.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
